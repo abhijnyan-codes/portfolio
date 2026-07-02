@@ -17,7 +17,9 @@ async function getClient() {
 export async function GET() {
   try {
     if (!process.env.REDIS_URL) {
-      return NextResponse.json({ error: 'Missing REDIS_URL' }, { status: 500 });
+      console.error('Missing REDIS_URL');
+      // Return a safe empty array instead of a 500 status to prevent frontend JSON crash
+      return NextResponse.json([]); 
     }
 
     const client = await getClient();
@@ -26,7 +28,7 @@ export async function GET() {
     const projectsData = await client.lRange('portfolio:projects', 0, -1);
 
     if (!projectsData || projectsData.length === 0) {
-      return NextResponse.json([]); // Return empty array if no projects exist yet
+      return NextResponse.json([]);
     }
 
     // Parse the JSON strings back into objects
@@ -42,6 +44,7 @@ export async function GET() {
     return NextResponse.json(parsedProjects);
   } catch (error) {
     console.error("Critical Redis fetch error:", error);
-    return NextResponse.json({ error: "Failed to fetch projects" }, { status: 500 });
+    // FORCE Next.js to return a valid JSON array even if Redis completely crashes
+    return NextResponse.json([]); 
   }
 }

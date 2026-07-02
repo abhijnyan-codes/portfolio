@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
-// 1. Updated Type to match your Admin Panel Database Structure
+// 1. Updated Type to perfectly match your Admin Panel Database Structure
 type ProjectData = {
   id: string; // The GitHub repo name
   title: string;
@@ -17,8 +17,8 @@ type ProjectData = {
   overview: string;
   role: string[];
   features: string[];
-  customSectionTitle: string;
-  customSectionContent: string[];
+  // Replaced the old single custom section with the new infinite array structure
+  customSections?: { title: string; content: string[] }[]; 
 };
 
 // Language → color map
@@ -30,6 +30,9 @@ const LANG_COLORS: Record<string, string> = {
   Shell: "#89e051", Dockerfile: "#384d54",
 };
 
+// Helper function to strip out accidental manual bullets typed in the Command Center
+const cleanText = (text: string) => text.replace(/^[•\-*]\s*/, "");
+
 export default function Projects() {
   const [allProjects, setAllProjects] = useState<ProjectData[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -37,15 +40,17 @@ export default function Projects() {
 
   const [activeProject, setActiveProject] = useState<ProjectData | null>(null);
 
-  // 2. Fetch Live Projects from your new API route
+  // 2. Fetch Live Projects with Cache Buster
   useEffect(() => {
-    fetch("/api/projects")
+    const timestamp = new Date().getTime(); // Forces Next.js to pull fresh data!
+    
+    fetch(`/api/projects?t=${timestamp}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
           setAllProjects(data);
 
-          // Fetch languages for each repo in parallel using the project ID (repo name)
+          // Fetch languages for each repo in parallel using the project ID
           data.forEach((repo: ProjectData) => {
             fetch(`/api/github/langs/${repo.id}`)
               .then((r) => r.json())
@@ -182,7 +187,7 @@ export default function Projects() {
                         
                         {/* Direct GitHub Link */}
                         <Link
-                          href={project.githubUrl}
+                          href={project.githubUrl || "#"}
                           target="_blank"
                           onClick={(e) => e.stopPropagation()}
                           className="text-[#a1a1aa] hover:text-[#06b6d4] transition-colors z-30 p-1 rounded-md hover:bg-white/5"
@@ -224,6 +229,13 @@ export default function Projects() {
             );
           })}
         </AnimatePresence>
+
+        {/* Empty State Fallback */}
+        {allProjects.length === 0 && (
+          <div className="w-full text-center py-20 text-[#a1a1aa]/50 text-sm">
+            Fetching edge deployed case studies...
+          </div>
+        )}
       </div>
 
       {/* Show more */}
@@ -278,7 +290,7 @@ export default function Projects() {
                     
                     <div className="flex flex-wrap gap-3">
                       <Link
-                        href={activeProject.githubUrl}
+                        href={activeProject.githubUrl || "#"}
                         target="_blank"
                         className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-[#06b6d4] text-white font-medium text-[10px] tracking-widest uppercase transition-colors flex items-center gap-2"
                       >
@@ -307,11 +319,11 @@ export default function Projects() {
                   <div className="w-full md:w-5/12 bg-white/[0.02] border border-white/5 rounded-2xl p-6 grid grid-cols-2 gap-y-6 gap-x-4">
                     <div>
                       <span className="text-[#06b6d4] text-[10px] font-bold uppercase tracking-wider block mb-1">Timeline</span>
-                      <span className="text-sm text-white font-medium">{activeProject.timeline}</span>
+                      <span className="text-sm text-white font-medium">{activeProject.timeline || "N/A"}</span>
                     </div>
                     <div>
                       <span className="text-[#06b6d4] text-[10px] font-bold uppercase tracking-wider block mb-1">Team Size</span>
-                      <span className="text-sm text-white font-medium">{activeProject.team}</span>
+                      <span className="text-sm text-white font-medium">{activeProject.team || "Solo"}</span>
                     </div>
                     <div className="col-span-2">
                       <span className="text-[#06b6d4] text-[10px] font-bold uppercase tracking-wider block mb-2">Technologies</span>
@@ -339,12 +351,14 @@ export default function Projects() {
                 {/* STRUCTURED CONTENT SECTIONS */}
                 <div className="max-w-[800px] space-y-12">
                   
-                  <section>
-                    <h2 className="text-xl font-bold text-white mb-4">Project Overview</h2>
-                    <p className="text-sm text-[#a1a1aa] leading-relaxed whitespace-pre-wrap">
-                      {activeProject.overview}
-                    </p>
-                  </section>
+                  {activeProject.overview && (
+                    <section>
+                      <h2 className="text-xl font-bold text-white mb-4">Project Overview</h2>
+                      <p className="text-sm text-[#a1a1aa] leading-relaxed whitespace-pre-wrap">
+                        {activeProject.overview}
+                      </p>
+                    </section>
+                  )}
 
                   {activeProject.role?.length > 0 && (
                     <section>
@@ -354,7 +368,7 @@ export default function Projects() {
                       <ul className="space-y-3">
                         {activeProject.role.map((item: string, idx: number) => (
                           <li key={idx} className="flex items-start gap-3 text-sm text-[#a1a1aa]">
-                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {item}
+                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {cleanText(item)}
                           </li>
                         ))}
                       </ul>
@@ -369,27 +383,28 @@ export default function Projects() {
                       <ul className="space-y-3">
                         {activeProject.features.map((item: string, idx: number) => (
                           <li key={idx} className="flex items-start gap-3 text-sm text-[#a1a1aa]">
-                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {item}
+                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {cleanText(item)}
                           </li>
                         ))}
                       </ul>
                     </section>
                   )}
 
-                  {activeProject.customSectionContent?.length > 0 && (
-                    <section>
-                      <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-3">
-                        {activeProject.customSectionTitle || "Key Learnings"} <span className="w-2 h-2 rounded-full bg-[#06b6d4]"></span>
+                  {/* Rendering infinite dynamic sections from database */}
+                  {activeProject.customSections?.map((section, sectionIdx) => (
+                    <section key={sectionIdx}>
+                      <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-3 uppercase">
+                        {section.title} <span className="w-2 h-2 rounded-full bg-[#06b6d4]"></span>
                       </h2>
                       <ul className="space-y-3">
-                        {activeProject.customSectionContent.map((item: string, idx: number) => (
+                        {section.content.map((item: string, idx: number) => (
                           <li key={idx} className="flex items-start gap-3 text-sm text-[#a1a1aa]">
-                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {item}
+                            <span className="text-[#06b6d4] mt-0.5 text-lg leading-none">•</span> {cleanText(item)}
                           </li>
                         ))}
                       </ul>
                     </section>
-                  )}
+                  ))}
 
                 </div>
               </div>
