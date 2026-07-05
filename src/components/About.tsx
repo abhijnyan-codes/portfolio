@@ -12,7 +12,7 @@ function AnimatedCounter({ value, pad, float }: { value: number, pad: boolean, f
   const inView = useInView(nodeRef, { margin: "-50px" });
 
   useEffect(() => {
-    if (nodeRef.current) {
+    if (nodeRef.current && inView) { 
       const controls = animate(0, value, {
         duration: 2.5,
         ease: [0.16, 1, 0.3, 1],
@@ -29,7 +29,7 @@ function AnimatedCounter({ value, pad, float }: { value: number, pad: boolean, f
       });
       return () => controls.stop();
     }
-  }, [value, pad, float]);
+  }, [value, pad, float, inView]);
 
   return <span ref={nodeRef}>{pad ? "00" : (float ? "0.00" : "0")}</span>;
 }
@@ -43,25 +43,13 @@ export default function About() {
   // Stats State
   const [prCount, setPrCount] = useState(0); 
   const [projectCount, setProjectCount] = useState(0); 
-  const [dbStats, setDbStats] = useState({ leetcode: 0, cgpa: 0.0 });
+  
+  // SDE-focused metrics
+  const [contributions, setContributions] = useState(150); 
+  const [techStack, setTechStack] = useState(24); 
 
   useEffect(() => {
-    // 1. Fetch Redis Stats with Cache Buster and Explicit Type Casting
-    const timestamp = new Date().getTime();
-    fetch(`/api/stats?t=${timestamp}`, { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        // Safe check: Parse data strings into valid JS Numbers
-        if (data && !data.error) {
-          setDbStats({ 
-            leetcode: data.leetcode ? Number(data.leetcode) : 0, 
-            cgpa: data.cgpa ? Number(data.cgpa) : 0.0 
-          });
-        }
-      })
-      .catch((error) => console.error('Fetch Stats Failed:', error));
-
-    // 2. Fetch Merged PRs
+    // 1. Fetch Merged PRs
     fetch('/api/github/prs')
       .then((res) => res.json())
       .then((data) => {
@@ -69,7 +57,7 @@ export default function About() {
       })
       .catch((error) => console.error('Fetch PRs Failed:', error));
 
-    // 3. Fetch Completed Projects
+    // 2. Fetch Completed Projects
     fetch("/api/github/repos")
       .then((res) => res.json())
       .then((data) => {
@@ -87,11 +75,12 @@ export default function About() {
   });
   const parallaxY = useTransform(scrollYProgress, [0, 1], [100, -100]);
 
+  // Updated Stats Array
   const stats = [
-    { value: prCount, suffix: "", label: "Merged PRs", pad: true, float: false },
-    { value: dbStats.leetcode, suffix: "", label: "DSA Solved", pad: false, float: false },
-    { value: projectCount, suffix: "", label: "Products Built", pad: true, float: false },
-    { value: dbStats.cgpa, suffix: "", label: "CGPA", pad: false, float: true }
+    { value: prCount, suffix: "+", label: "Merged PRs", pad: true, float: false },
+    { value: contributions, suffix: "+", label: "Contributions in 2026", pad: false, float: false },
+    { value: projectCount, suffix: "+", label: "Products Built", pad: true, float: false },
+    { value: techStack, suffix: "+", label: "Tech Stack", pad: true, float: false }
   ];
 
   return (
@@ -160,7 +149,7 @@ export default function About() {
               <p>Now focused on building full-stack applications, contributing to open source, and creating AI-powered products that solve real-world problems.</p>
             </motion.div>
 
-            {/* BUTTON ROW - With properly matched motion tags! */}
+            {/* BUTTON ROW */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
