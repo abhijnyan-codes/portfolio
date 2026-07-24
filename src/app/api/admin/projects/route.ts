@@ -1,16 +1,6 @@
-import { createClient } from 'redis';
 import { NextResponse } from 'next/server';
-
-let redisClient: any = null;
-
-async function getClient() {
-  if (!redisClient) {
-    redisClient = createClient({ url: process.env.REDIS_URL });
-    redisClient.on('error', (err: any) => console.error('Redis Error:', err));
-    await redisClient.connect();
-  }
-  return redisClient;
-}
+// Note: Adjust this import path if your clientPromise is located elsewhere!
+import clientPromise from '@/lib/mongodb'; 
 
 export async function POST(request: Request) {
   try {
@@ -21,28 +11,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await getClient();
-
-    // 1. Fetch all existing projects
-    const list = await client.lRange('portfolio:projects', 0, -1);
+    const client = await clientPromise;
+    const db = client.db(); // Connects to the default DB defined in your URI
     
+    // Make sure this collection name matches whatever you used for skills/stats!
+    const collection = db.collection('portfolio_data'); 
+
+    // 1. Fetch all existing projects from the master document
+    const doc = await collection.findOne({ _id: 'master_projects_data' });
+    let projects = doc?.projects || [];
+
     // 2. Find if this project already exists
-    const existingIndex = list.findIndex((item: string) => {
-      try { return JSON.parse(item).id === project.id; } 
-      catch (e) { return false; }
-    });
+    const existingIndex = projects.findIndex((item: any) => item.id === project.id);
 
     if (existingIndex !== -1) {
       // 3. OVERWRITE EXISTING PROJECT
-      await client.lSet('portfolio:projects', existingIndex, JSON.stringify(project));
+      projects[existingIndex] = project;
     } else {
       // 4. ADD NEW PROJECT
-      await client.lPush('portfolio:projects', JSON.stringify(project));
+      // Using unshift to replicate Redis lPush (adds to the beginning of the array)
+      projects.unshift(project);
     }
+
+    // 5. Update or insert the master document
+    await collection.updateOne(
+      { _id: 'master_projects_data' },
+      { $set: { projects: projects } },
+      { upsert: true }
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Redis deploy error:", error);
+    console.error("MongoDB projects route error:", error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }
