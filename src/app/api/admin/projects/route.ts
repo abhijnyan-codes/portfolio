@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const db = client.db(); // Connects to the default DB defined in your URI
     
     // Make sure this collection name matches whatever you used for skills/stats!
-    const collection = db.collection('portfolio_data'); 
+    const collection = db.collection<any>('portfolio_data'); 
 
     // 1. Fetch all existing projects from the master document
     const doc = await collection.findOne({ _id: 'master_projects_data' });
