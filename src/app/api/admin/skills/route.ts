@@ -9,7 +9,8 @@ export async function GET() {
     const db = client.db('portfolio'); 
     
     // Fetch the single master document using a hardcoded ID
-    const skillsDoc = await db.collection('skills').findOne({ _id: 'master_skills_data' });
+    // Added <any> here to bypass the ObjectId strict typing
+    const skillsDoc = await db.collection<any>('skills').findOne({ _id: 'master_skills_data' });
 
     if (!skillsDoc || !skillsDoc.skills) {
       return NextResponse.json(null); // Or return [] / {} depending on what your frontend expects
@@ -36,7 +37,8 @@ export async function POST(request: Request) {
     const db = client.db('portfolio');
 
     // 2. Overwrite the existing skills data (mimicking Redis client.set)
-    await db.collection('skills').updateOne(
+    // Added <any> here as well
+    await db.collection<any>('skills').updateOne(
       { _id: 'master_skills_data' }, // Lock onto this specific master document
       { 
         $set: { 
