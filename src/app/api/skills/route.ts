@@ -9,7 +9,8 @@ export async function GET() {
     const db = client.db('portfolio'); 
     
     // Fetch the single master document
-    const skillsDoc = await db.collection('skills').findOne({ _id: 'master_skills_data' });
+    // Patch: Added <any> to bypass TypeScript ObjectId strictness
+    const skillsDoc = await db.collection<any>('skills').findOne({ _id: 'master_skills_data' });
 
     if (!skillsDoc || !skillsDoc.skills) {
       // Your default placeholder if the database is empty!
@@ -35,7 +36,8 @@ export async function POST(request: Request) {
     const db = client.db('portfolio');
 
     // Overwrite the existing skills object in the database
-    await db.collection('skills').updateOne(
+    // Patch: Added <any> here as well
+    await db.collection<any>('skills').updateOne(
       { _id: 'master_skills_data' },
       { 
         $set: { 

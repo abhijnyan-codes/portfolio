@@ -10,7 +10,8 @@ export async function GET() {
     const db = client.db('portfolio'); 
     
     // Fetch the single master document for stats
-    const statsDoc = await db.collection('stats').findOne({ _id: 'master_stats_data' });
+    // Patch: Added <any> to bypass TypeScript ObjectId strictness
+    const statsDoc = await db.collection<any>('stats').findOne({ _id: 'master_stats_data' });
 
     // Return them in the exact format the Admin Dashboard expects
     return NextResponse.json({ 
@@ -39,7 +40,8 @@ export async function POST(request: Request) {
 
     // Use $set to update only the specific keys provided in 'updates'.
     // If the document doesn't exist yet, upsert: true will create it.
-    await db.collection('stats').updateOne(
+    // Patch: Added <any> here as well
+    await db.collection<any>('stats').updateOne(
       { _id: 'master_stats_data' },
       { $set: updates }, 
       { upsert: true }
