@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const collection = db.collection<any>('portfolio_data'); 
 
     // 1. Fetch all existing projects from the master document
-    const doc = await collection.findOne({ _id: 'master_projects_data' });
+    const doc = await collection.findOne({ _id: 'master_projects_data' as any });
     let projects = doc?.projects || [];
 
     // 2. Find if this project already exists
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
     // 5. Update or insert the master document
     await collection.updateOne(
-      { _id: 'master_projects_data' },
+      { _id: 'master_projects_data' as any },
       { $set: { projects: projects } },
       { upsert: true }
     );
