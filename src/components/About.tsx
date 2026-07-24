@@ -80,7 +80,7 @@ export default function About() {
     { value: prCount, suffix: "+", label: "Merged PRs", pad: true, float: false },
     { value: contributions, suffix: "+", label: "Contributions in 2026", pad: false, float: false },
     { value: projectCount, suffix: "+", label: "Products Built", pad: true, float: false },
-    { value: techStack, suffix: "+", label: "Tech Stack", pad: true, float: false }
+    { value: techStack, suffix: "+", label: "Tech Stackgit push origin main", pad: true, float: false }
   ];
 
   return (

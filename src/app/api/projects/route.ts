@@ -1,50 +1,49 @@
-import { createClient } from 'redis';
 import { NextResponse } from 'next/server';
+import clientPromise from '@/lib/mongodb';
 
 export const dynamic = 'force-dynamic';
 
-let redisClient: any = null;
-
-async function getClient() {
-  if (!redisClient) {
-    redisClient = createClient({ url: process.env.REDIS_URL });
-    redisClient.on('error', (err: any) => console.error('Redis Error:', err));
-    await redisClient.connect();
-  }
-  return redisClient;
-}
-
 export async function GET() {
   try {
-    if (!process.env.REDIS_URL) {
-      console.error('Missing REDIS_URL');
-      // Return a safe empty array instead of a 500 status to prevent frontend JSON crash
-      return NextResponse.json([]); 
-    }
-
-    const client = await getClient();
+    const client = await clientPromise;
+    const db = client.db('portfolio'); 
     
-    // Fetch the list using node-redis syntax (lRange)
-    const projectsData = await client.lRange('portfolio:projects', 0, -1);
+    // Fetch all documents from the 'projects' collection, newest first
+    const projects = await db.collection('projects')
+                             .find({})
+                             .sort({ createdAt: -1 })
+                             .toArray();
 
-    if (!projectsData || projectsData.length === 0) {
+    if (!projects || projects.length === 0) {
       return NextResponse.json([]);
     }
 
-    // Parse the JSON strings back into objects
-    const parsedProjects = projectsData.map((project: string) => {
-      try {
-        return JSON.parse(project);
-      } catch (e) {
-        console.error("Skipping corrupted project data:", project);
-        return null;
-      }
-    }).filter(Boolean);
-
-    return NextResponse.json(parsedProjects);
+    return NextResponse.json(projects);
   } catch (error) {
-    console.error("Critical Redis fetch error:", error);
-    // FORCE Next.js to return a valid JSON array even if Redis completely crashes
+    console.error("Critical MongoDB fetch error:", error);
+    // FORCE Next.js to return a valid JSON array even if MongoDB crashes
     return NextResponse.json([]); 
+  }
+}
+
+// I added a POST route as well so your Command Center can actually save new data!
+export async function POST(request: Request) {
+  try {
+    const client = await clientPromise;
+    const db = client.db('portfolio');
+    
+    const body = await request.json();
+    
+    const newProject = {
+      ...body,
+      createdAt: new Date(),
+    };
+
+    const result = await db.collection('projects').insertOne(newProject);
+    
+    return NextResponse.json({ success: true, id: result.insertedId }, { status: 201 });
+  } catch (error) {
+    console.error("MongoDB POST Error:", error);
+    return NextResponse.json({ error: "Failed to create project" }, { status: 500 });
   }
 }
