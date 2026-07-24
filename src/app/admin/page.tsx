@@ -130,7 +130,7 @@ export default function AdminDashboard() {
       features: project.features.split("\n").map(t => t.trim()).filter(Boolean),
       customSections: project.customSections.map(sec => ({ title: sec.title, content: sec.content.split("\n").map(c => c.trim()).filter(Boolean) })).filter(sec => sec.title && sec.content.length > 0) 
     };
-    const res = await fetch("/api/admin/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, project: projectPayload }) });
+    const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, project: projectPayload }) });
     if (res.ok) {
       setProjectStatus("success");
       setExistingProjects(prev => { const idx = prev.findIndex(p => p.id === projectPayload.id); if (idx !== -1) { const newArr = [...prev]; newArr[idx] = projectPayload; return newArr; } return [projectPayload, ...prev]; });

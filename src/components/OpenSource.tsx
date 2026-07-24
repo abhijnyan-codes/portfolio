@@ -42,12 +42,11 @@ export default function OpenSource() {
   const [totalCount, setTotalCount] = useState<number | string>("...");
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
+useEffect(() => {
     const fetchMergedPRs = async () => {
       try {
-        const res = await fetch(
-          "https://api.github.com/search/issues?q=author:abhijnyan-codes+type:pr+is:merged&sort=updated&order=desc"
-        );
+        // Calling your secure local proxy instead of GitHub directly
+        const res = await fetch("/api/github/prs");
         
         if (!res.ok) throw new Error("Failed to fetch");
         const data = await res.json();

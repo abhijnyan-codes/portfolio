@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import clientPromise from '@/lib/mongodb';
 
+// Bypass Next.js caching to ensure the frontend always shows the latest database entries
 export const dynamic = 'force-dynamic';
 
+// =======================================================================
+// GET: Fetch all projects to display on the frontend portfolio
+// =======================================================================
 export async function GET() {
   try {
     const client = await clientPromise;
@@ -26,24 +30,43 @@ export async function GET() {
   }
 }
 
-// I added a POST route as well so your Command Center can actually save new data!
+// =======================================================================
+// POST: Save or update a project from the Command Center
+// =======================================================================
 export async function POST(request: Request) {
   try {
+    const body = await request.json();
+    const { password, project } = body;
+
+    // 1. Security Check: Block unauthorized users from altering your database
+    if (password !== process.env.ADMIN_PASSWORD) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const client = await clientPromise;
     const db = client.db('portfolio');
     
-    const body = await request.json();
+    // 2. Upsert Logic: Search by the unique project ID
+    const query = { id: project.id }; 
     
-    const newProject = {
-      ...body,
-      createdAt: new Date(),
+    const update = {
+      // $set updates these fields every time you save (great for edits)
+      $set: {
+        ...project, 
+        updatedAt: new Date(), 
+      },
+      // $setOnInsert ONLY runs if this is a brand-new project
+      $setOnInsert: {
+        createdAt: new Date(), 
+      }
     };
 
-    const result = await db.collection('projects').insertOne(newProject);
+    // 3. upsert: true edits the project if found, or creates a new one if missing
+    await db.collection('projects').updateOne(query, update, { upsert: true });
     
-    return NextResponse.json({ success: true, id: result.insertedId }, { status: 201 });
+    return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     console.error("MongoDB POST Error:", error);
-    return NextResponse.json({ error: "Failed to create project" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save project" }, { status: 500 });
   }
 }
