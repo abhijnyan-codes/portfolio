@@ -1,7 +1,9 @@
+
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
-  // Changed URL to fetch your repositories instead of merged PRs
   const res = await fetch(
     'https://api.github.com/user/repos?sort=updated&per_page=100',
     {
@@ -9,12 +11,15 @@ export async function GET() {
         Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
         Accept: 'application/vnd.github.v3+json',
       },
-      next: { revalidate: 3600 }
+      cache: 'no-store',
     }
   );
-  
+
   if (!res.ok) {
-    return NextResponse.json({ error: 'Failed to fetch GitHub data' }, { status: res.status });
+    return NextResponse.json(
+      { error: 'Failed to fetch GitHub data' },
+      { status: res.status }
+    );
   }
 
   const data = await res.json();
