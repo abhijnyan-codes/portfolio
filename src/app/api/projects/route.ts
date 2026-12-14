@@ -21,10 +21,14 @@ export async function GET() {
     return NextResponse.json(projects, { status: 200 });
 
   } catch (error) {
-    console.error('MongoDB GET Error:', error);
+    console.error('MONGODB_GET_ERROR:', error);
 
     return NextResponse.json(
-      { error: 'Failed to fetch projects. Database connection error.' },
+      {
+        error: error instanceof Error
+          ? error.message
+          : String(error),
+      },
       { status: 500 }
     );
   }
@@ -38,17 +42,24 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { password, project } = body;
 
-    // Verify admin password
-    if (!process.env.ADMIN_PASSWORD ||
-        password !== process.env.ADMIN_PASSWORD) {
+    // Admin authentication
+    if (
+      !process.env.ADMIN_PASSWORD ||
+      password !== process.env.ADMIN_PASSWORD
+    ) {
       return NextResponse.json(
         { error: 'Unauthorized access' },
         { status: 401 }
       );
     }
 
-    // Validate project data
-    if (!project || typeof project !== 'object' || !project.id) {
+    // Validate project
+    if (
+      !project ||
+      typeof project !== 'object' ||
+      Array.isArray(project) ||
+      !project.id
+    ) {
       return NextResponse.json(
         { error: 'Invalid project data. Project ID is required.' },
         { status: 400 }
@@ -82,10 +93,14 @@ export async function POST(request: Request) {
     );
 
   } catch (error) {
-    console.error('MongoDB POST Error:', error);
+    console.error('MONGODB_POST_ERROR:', error);
 
     return NextResponse.json(
-      { error: 'Failed to save project. Check server logs.' },
+      {
+        error: error instanceof Error
+          ? error.message
+          : String(error),
+      },
       { status: 500 }
     );
   }
